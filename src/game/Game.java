@@ -1,0 +1,432 @@
+package game;
+
+import city.cs.engine.*;
+import org.jbox2d.common.Vec2;
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
+
+public class Game {
+
+    public static Game currentGame;
+    public static Audio gameMusic;
+
+    private boolean portalSpawned = false;
+    private boolean deathMenuShown = false;
+    private boolean paused = false;
+    private World world;
+    private final JFrame frame;
+    private final Menu menu;
+    private final JPanel pauseOverlay;
+    private Character character;
+    private HealthMask mask;
+    private UserView view;
+
+    public Game() {
+        currentGame = this;
+
+        frame = new JFrame("Pixel Knight");
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setSize(500, 500);
+        frame.setLocationByPlatform(true);
+        frame.setResizable(false);
+
+        pauseOverlay = new JPanel(new GridBagLayout());
+        pauseOverlay.setOpaque(false);
+        pauseOverlay.setVisible(false);
+        frame.setGlassPane(pauseOverlay);
+
+        InputMap inputMap = frame.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap actionMap = frame.getRootPane().getActionMap();
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "togglePause");
+        actionMap.put("togglePause", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                togglePause();
+            }
+        });
+
+        menu = new Menu(frame, Menu.MenuMode.MAIN);
+        showMainMenu();
+
+        frame.setVisible(true);
+    }
+
+    public void portalSpawner() {
+        if (!portalSpawned) {
+            Portal levelPortal = new Portal(world);
+
+            levelPortal.setPosition(new Vec2(-11, 6.5f));
+
+            levelPortal.getSensor().addSensorListener(new PortalListener(this));
+
+            portalSpawned = true;
+        }
+    }
+
+    private void showMainMenu() {
+        paused = false;
+        if (pauseOverlay != null) {
+            pauseOverlay.removeAll();
+            pauseOverlay.setVisible(false);
+        }
+        frame.getContentPane().removeAll();
+
+        JPanel mainMenuPanel = new JPanel();
+        mainMenuPanel.setLayout(new BoxLayout(mainMenuPanel, BoxLayout.Y_AXIS));
+        mainMenuPanel.setBackground(Color.DARK_GRAY);
+
+        JLabel title = new JLabel("Pixel Knight");
+        title.setFont(new Font("Serif", Font.BOLD, 40));
+        title.setForeground(Color.WHITE);
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JButton startBtn = new JButton("Start Game");
+        startBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        startBtn.addActionListener(e -> startGame());
+
+        JButton settingsBtn = new JButton("Settings");
+        settingsBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        settingsBtn.addActionListener(e -> menu.showSettingsMenu());
+
+        JButton quitBtn = new JButton("Quit");
+        quitBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        quitBtn.addActionListener(e -> System.exit(0));
+
+        mainMenuPanel.add(Box.createVerticalStrut(100));
+        mainMenuPanel.add(title);
+        mainMenuPanel.add(Box.createVerticalStrut(50));
+        mainMenuPanel.add(startBtn);
+        mainMenuPanel.add(Box.createVerticalStrut(20));
+        mainMenuPanel.add(settingsBtn);
+        mainMenuPanel.add(Box.createVerticalStrut(20));
+        mainMenuPanel.add(quitBtn);
+
+        frame.add(mainMenuPanel);
+        frame.revalidate();
+        frame.repaint();
+    }
+
+    private void resumeGame() {
+        paused = false;
+        pauseOverlay.removeAll();
+        pauseOverlay.setVisible(false);
+        menu.playMusic();
+        if (view != null) {
+            view.requestFocusInWindow();
+        }
+        if (world != null) {
+            world.start();
+        }
+    }
+
+    public void stopGameMusic() {
+        menu.stopMusic();
+    }
+
+    private void showDeathMenu() {
+        paused = false;
+        pauseOverlay.removeAll();
+        pauseOverlay.setVisible(false);
+
+        menu.showDeathMenu(
+                this::startGame,
+                this::showMainMenu,
+                () -> System.exit(0)
+        );
+    }
+
+    public static void onPlayerDeath() {
+        if (currentGame != null && !currentGame.deathMenuShown) {
+            currentGame.deathMenuShown = true;
+            SwingUtilities.invokeLater(currentGame::showDeathMenu);
+        }
+    }
+
+    public void startGame() {
+        deathMenuShown = false;
+        paused = false;
+        if (pauseOverlay != null) {
+            pauseOverlay.removeAll();
+            pauseOverlay.setVisible(false);
+        }
+
+        frame.getContentPane().removeAll();
+
+        world = new World(144);
+
+        new Platform(world, 11, 0.5f, 0f, -11.5f);
+        new Platform(world, 3.5f, 0.5f, -8, 4.5f);
+        new Platform(world, 3.5f, 0.5f, 6, -6f);
+        new Platform(world, 2f, 0.5f, 3, 0f);
+
+        new OneHealthDamage(world, -8f, -10.5f);
+        mask = new HealthMask(world, 3f, 2f);
+
+        character = new Character(world, menu);
+        character.setPosition(new Vec2(7, -9));
+
+        // create projectile
+        Projectile shiruken = new Projectile(world);
+        shiruken.setPosition(new Vec2(-15, -2));
+        shiruken.setLinearVelocity(new Vec2(10, 0));
+        shiruken.addCollisionListener(new ProjectileCollision(shiruken));
+
+        portalSpawned = false;
+
+        // create coins
+        Coin coin1 = new Coin(world);
+        coin1.setPosition(new Vec2(-10, -10));
+
+        Coin coin2 = new Coin(world);
+        coin2.setPosition(new Vec2(8, -4));
+
+        Coin coin3 = new Coin(world);
+        coin3.setPosition(new Vec2(-2, 0));
+
+//        Coin firstCoin = new Coin(world);
+//        firstCoin.setPosition(new Vec2(-10, -10));
+//        Coin secondCoin = new Coin(world);
+//        secondCoin.setPosition(new Vec2(8, -4));
+//        Coin thirdCoin = new Coin(world);
+//        thirdCoin.setPosition(new Vec2(-2, 0));
+
+        // coin listeners
+        coin1.getSensor().addSensorListener(new CoinListener(coin1, this));
+        coin2.getSensor().addSensorListener(new CoinListener(coin2, this));
+        coin3.getSensor().addSensorListener(new CoinListener(coin3, this));
+
+
+        world.addStepListener(new StepListener() {
+            @Override
+            public void preStep(StepEvent stepEvent) {
+            }
+
+            @Override
+            public void postStep(StepEvent stepEvent) {
+                if (shiruken.getWorld() == null) {
+                    return;
+                }
+
+                float x = shiruken.getPosition().x;
+
+                if (x >= 15) {
+                    shiruken.setLinearVelocity(new Vec2(-10, 0));
+                } else if (x <= -15) {
+                    shiruken.setLinearVelocity(new Vec2(10, 0));
+                }
+            }
+        });
+
+        character.addCollisionListener(e -> {
+            if (e.getOtherBody() instanceof OneHealthDamage trap) {
+                character.minusHealth(trap.getDamageAmount());
+                character.setLinearVelocity(new Vec2(-5, 5));
+            }
+        });
+
+        world.addStepListener(new StepListener() {
+            public void preStep(StepEvent stepEvent) {}
+
+            public void postStep(StepEvent stepEvent) {
+                if (mask == null) return;
+
+                Vec2 d = character.getPosition().sub(mask.getPosition());
+                float distance = d.length();
+
+                if (distance <= 2.2f && character.getHealth() < character.getMaxHealth()) {
+                    character.plusHealth();
+                    mask.destroy();
+                    mask = null;
+                }
+            }
+        });
+
+        view = new UserView(world, 500, 500) {
+            private final Image background = new ImageIcon("data/assets/cot_background.png").getImage();
+            private final Image existingHealth = new ImageIcon("data/assets/health-icon.png").getImage();
+            private final Image missingHealth = new ImageIcon("data/assets/missing-health-icon.png").getImage();
+            private final Image uiCoinIcon = new ImageIcon("data/assets/coin.png").getImage();
+
+            @Override
+            protected void paintBackground(Graphics2D g) {
+                g.setColor(Color.WHITE);
+                g.fillRect(0, 0, getWidth(), getHeight());
+
+                Composite originalComposite = g.getComposite();
+                g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.88f));
+                g.drawImage(background, 0, 0, getWidth(), getHeight(), this);
+                g.setComposite(originalComposite);
+            }
+
+            @Override
+            protected void paintForeground(Graphics2D g) {
+                super.paintForeground(g);
+
+                int currentHealth = character.getHealth();
+                int maxHealth = character.getMaxHealth();
+                int iconSize = 32;
+                float ratio = (float) existingHealth.getHeight(null) / existingHealth.getWidth(null);
+                int iconHeight = (int) (iconSize * ratio);
+
+                for (int i = 0; i < maxHealth; i++) {
+                    int xPosition = 10 + (i * 30);
+                    if (i < currentHealth) {
+                        g.drawImage(existingHealth, xPosition, 20, iconSize, iconHeight, this);
+                    } else {
+                        g.drawImage(missingHealth, xPosition, 20, iconSize, iconHeight, this);
+                    }
+                }
+
+                g.drawImage(uiCoinIcon, 115, 30, 24, 24, this);
+                g.setColor(Color.WHITE);
+                g.setFont(new Font("SansSerif", Font.BOLD, 20));
+                g.drawString("x " + character.getCoinCount(), 145, 50);
+
+                    String[] controls = {
+                            "A/D - Move Left/Right",
+                            "W/SPACE - Jump",
+                            "SHIFT - Sprint",
+                            "ESC - Pause Menu"
+                    };
+
+                    g.setFont(new Font("SansSerif", Font.BOLD, 12));
+                    FontMetrics fm = g.getFontMetrics();
+
+                    int padding = 12;
+                    int lineHeight = fm.getHeight();
+                    int boxWidth = 0;
+                    for (String control : controls) {
+                        boxWidth = Math.max(boxWidth, fm.stringWidth(control));
+                    }
+
+                    int boxHeight = (controls.length * lineHeight) + (padding * 2) - 4;
+                    int boxX = getWidth() - boxWidth - (padding * 2) - 10;
+                    int boxY = 10;
+
+                    g.setColor(new Color(0, 0, 0, 160));
+                    g.fillRoundRect(boxX, boxY, boxWidth + (padding * 2), boxHeight, 12, 12);
+
+                    g.setColor(Color.WHITE);
+                    int textY = boxY + padding + fm.getAscent();
+                    for (String control : controls) {
+                        g.drawString(control, boxX + padding, textY);
+                        textY += lineHeight;
+                    }
+
+                if (character.isDead()) {
+                    g.setColor(new Color(30, 30, 30, 180));
+                    g.fillRect(0, 0, getWidth(), getHeight());
+                    g.setColor(Color.WHITE);
+                    g.setFont(new Font("Serif", Font.BOLD, 40));
+                    g.drawString("YOU ARE DEAD", 95, 200);
+                }
+            }
+        };
+
+        final Controller controller = new Controller(
+                character,
+                character,
+                this::togglePause,
+                this::showDeathMenu
+        );
+
+        view.addKeyListener(controller);
+        view.setFocusable(true);
+        view.setFocusTraversalKeysEnabled(false);
+
+        InputMap inputMap = view.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap actionMap = view.getActionMap();
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "togglePause");
+        actionMap.put("togglePause", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                togglePause();
+            }
+        });
+
+        menu.playMusic();
+
+        frame.add(view);
+        frame.revalidate();
+        frame.repaint();
+
+        SwingUtilities.invokeLater(() -> view.requestFocusInWindow());
+        world.start();
+    }
+
+    private void togglePause() {
+        if (character != null && character.isDead()) {
+            return;
+        }
+
+        if (character == null || character.isDead()) {
+            return;
+        }
+
+        if (paused) {
+            resumeGame();
+            return;
+        }
+
+        paused = true;
+        if (world != null) {
+            world.stop();
+        }
+        menu.stopMusic();
+
+        menu.showPauseMenu(
+                this::resumeGame,
+                menu::showSettingsMenu,
+                this::showMainMenu,
+                () -> System.exit(0),
+                pauseOverlay
+        );
+
+        pauseOverlay.setVisible(true);
+        pauseOverlay.revalidate();
+        pauseOverlay.repaint();
+        pauseOverlay.requestFocusInWindow();
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(Game::new);
+    }
+
+    public void loadNextLevel() {
+        world.stop();
+
+        for (StaticBody body : world.getStaticBodies()) {
+            body.destroy();
+        }
+
+        character.resetCoins(); // Empty their pockets!
+        portalSpawned = false;  // Allow a new portal to spawn later
+
+        // 3. Teleport the player back to the starting position
+        character.setPosition(new Vec2(-10, -9)); // lvl2 character spawn location
+        character.setLinearVelocity(new Vec2(0,0)); // no momentum through the portal
+
+        // lvl2 objects here
+        StaticBody ground = new Platform(world, 15, 0.5f, 0, -11.5f);
+        StaticBody newPlatform = new Platform(world, 3f, 0.5f, 0, 0f);
+
+        Coin coin1 = new Coin(world);
+        coin1.setPosition(new Vec2(0, 2));
+
+        Coin coin2 = new Coin(world);
+        coin2.setPosition(new Vec2(5, 5));
+
+        Coin coin3 = new Coin(world);
+        coin3.setPosition(new Vec2(10, 0));
+
+        coin1.getSensor().addSensorListener(new CoinListener(coin1, this));
+        coin2.getSensor().addSensorListener(new CoinListener(coin2, this));
+        coin3.getSensor().addSensorListener(new CoinListener(coin3, this));
+
+        // add a new portal for level 3
+
+        world.start();
+    }
+}
