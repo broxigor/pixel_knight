@@ -15,11 +15,18 @@ public class Character extends Walker {
     private Menu myMenu;
     private int health = 3;
     private final int maxHealth = 3;
+    private boolean facingLeft = true;
+    private BodyImage imageLeft;
+    private BodyImage imageRight;
+    private AttachedImage currentImage;
 
     public Character(World world, Menu gameMenu) {
-        super(world, new BoxShape(1, 2));
-        this.addImage(new BodyImage("data/characters/theknight-left.png", 4));
+        super(world, new BoxShape(0.6f, 1.6f));;
         this.myMenu = gameMenu;
+        imageLeft = new BodyImage("data/characters/theknight-left.png", 4.0f);
+        imageRight = new BodyImage("data/characters/theknight-right.png", 4.0f);
+        this.facingLeft = true;
+        this.setFacing();
     }
 
     private static SoundClip damageSound;
@@ -123,5 +130,33 @@ public class Character extends Walker {
 
     public void resetCoins() {
         coinCount = 0;
+    }
+
+    public void setFacing() {
+        // 1. Completely wipe ALL images currently attached to this body
+        this.removeAllImages();
+
+        // 2. Attach the correct new image
+        if (facingLeft) {
+            currentImage = this.addImage(imageLeft);
+        } else {
+            currentImage = this.addImage(imageRight);
+        }
+    }
+
+    public boolean isFacingLeft() {
+        return facingLeft;
+    }
+
+    public void setFacingLeft(boolean isLeft) {
+        this.facingLeft = isLeft;
+        this.setFacing(); // Updates the visual image immediately
+    }
+    public void attack() {
+        new SlashAttack(this.getWorld(), this);
+
+        if (myMenu.getSlashSound() != null) {
+            myMenu.getSlashSound().play();
+        }
     }
 }

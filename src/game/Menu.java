@@ -26,6 +26,7 @@ public class Menu {
     private GameMusic gameMusic;
     private SoundFX damageSound;
     private SoundFX deathSound;
+    public static SoundFX slashSound;
 
     private JDialog settingsDialog;
 
@@ -40,6 +41,7 @@ public class Menu {
         gameMusic = new GameMusic(Audio.MUSIC_BACKGROUND);
         damageSound = new SoundFX(Audio.SFX_DAMAGE);
         deathSound = new SoundFX(Audio.SFX_DEATH);
+        slashSound = new SoundFX(Audio.SFX_SLASH);
 
         if (gameMusic != null) {
             gameMusic.play();
@@ -228,6 +230,7 @@ public class Menu {
         if (gameMusic != null) gameMusic.setVolume(finalMusicVol);
         if (damageSound != null) damageSound.setVolume(finalFxVol);
         if (deathSound != null) deathSound.setVolume(finalFxVol);
+        if (slashSound != null) slashSound.setVolume(finalFxVol);
     }
 
     public void stopMusic() {
@@ -244,6 +247,7 @@ public class Menu {
 
     public SoundFX getDamageSound() { return damageSound; }
     public SoundFX getDeathSound() { return deathSound; }
+    public SoundFX getSlashSound() { return slashSound; }
 
     public MenuMode getMode() {
         return mode;

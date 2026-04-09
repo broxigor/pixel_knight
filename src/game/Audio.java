@@ -8,6 +8,7 @@ public abstract class Audio {
     public static final String MUSIC_BACKGROUND = "data/audio/soundtrack/background_soundtrack_by_utkuortal.wav";
     public static final String SFX_DAMAGE = "data/audio/damage_sound_effect.wav";
     public static final String SFX_DEATH = "data/audio/death_sound.wav";
+    public static final String SFX_SLASH = "data/audio/slash_sfx.wav";
 
     protected Clip clip;
     protected FloatControl volumeControl;

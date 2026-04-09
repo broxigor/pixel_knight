@@ -84,7 +84,7 @@ public class Game {
 
         JButton startBtn = new JButton("Start Game");
         startBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-        startBtn.addActionListener(e -> startGame());
+        startBtn.addActionListener(e -> showLevelSelectionMenu());
 
         JButton settingsBtn = new JButton("Settings");
         settingsBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -106,6 +106,58 @@ public class Game {
         frame.add(mainMenuPanel);
         frame.revalidate();
         frame.repaint();
+    }
+
+    private void showLevelSelectionMenu() {
+        paused = false;
+        if (pauseOverlay != null) {
+            pauseOverlay.removeAll();
+            pauseOverlay.setVisible(false);
+        }
+        frame.getContentPane().removeAll();
+
+        JPanel levelMenuPanel = new JPanel();
+        levelMenuPanel.setLayout(new BoxLayout(levelMenuPanel, BoxLayout.Y_AXIS));
+        levelMenuPanel.setBackground(Color.DARK_GRAY);
+
+        JLabel title = new JLabel("Select Level");
+        title.setFont(new Font("Serif", Font.BOLD, 40));
+        title.setForeground(Color.WHITE);
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JButton level1Btn = new JButton("Level 1");
+        level1Btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        level1Btn.addActionListener(e -> startLevel(1));
+
+        JButton level2Btn = new JButton("Level 2");
+        level2Btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        level2Btn.addActionListener(e -> startLevel(2));
+
+        JButton backBtn = new JButton("Back");
+        backBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        backBtn.addActionListener(e -> showMainMenu());
+
+        levelMenuPanel.add(Box.createVerticalStrut(100));
+        levelMenuPanel.add(title);
+        levelMenuPanel.add(Box.createVerticalStrut(50));
+        levelMenuPanel.add(level1Btn);
+        levelMenuPanel.add(Box.createVerticalStrut(20));
+        levelMenuPanel.add(level2Btn);
+        levelMenuPanel.add(Box.createVerticalStrut(20));
+        levelMenuPanel.add(backBtn);
+
+        frame.add(levelMenuPanel);
+        frame.revalidate();
+        frame.repaint();
+    }
+
+    private void startLevel(int level) {
+        if (level == 1) {
+            startGame();
+        } else if (level == 2) {
+            startGame();
+            loadNextLevel();
+        }
     }
 
     private void resumeGame() {
@@ -168,10 +220,10 @@ public class Game {
         character.setPosition(new Vec2(7, -9));
 
         // create projectile
-        Projectile shiruken = new Projectile(world);
-        shiruken.setPosition(new Vec2(-15, -2));
-        shiruken.setLinearVelocity(new Vec2(10, 0));
-        shiruken.addCollisionListener(new ProjectileCollision(shiruken));
+        Projectile shuriken = new Projectile(world);
+        shuriken.setPosition(new Vec2(-15, -2));
+        shuriken.setLinearVelocity(new Vec2(10, 0));
+        shuriken.addCollisionListener(new ProjectileCollision(shuriken));
 
         portalSpawned = false;
 
@@ -184,13 +236,6 @@ public class Game {
 
         Coin coin3 = new Coin(world);
         coin3.setPosition(new Vec2(-2, 0));
-
-//        Coin firstCoin = new Coin(world);
-//        firstCoin.setPosition(new Vec2(-10, -10));
-//        Coin secondCoin = new Coin(world);
-//        secondCoin.setPosition(new Vec2(8, -4));
-//        Coin thirdCoin = new Coin(world);
-//        thirdCoin.setPosition(new Vec2(-2, 0));
 
         // coin listeners
         coin1.getSensor().addSensorListener(new CoinListener(coin1, this));
@@ -205,16 +250,16 @@ public class Game {
 
             @Override
             public void postStep(StepEvent stepEvent) {
-                if (shiruken.getWorld() == null) {
+                if (shuriken.getWorld() == null) {
                     return;
                 }
 
-                float x = shiruken.getPosition().x;
+                float x = shuriken.getPosition().x;
 
                 if (x >= 15) {
-                    shiruken.setLinearVelocity(new Vec2(-10, 0));
+                    shuriken.setLinearVelocity(new Vec2(-10, 0));
                 } else if (x <= -15) {
-                    shiruken.setLinearVelocity(new Vec2(10, 0));
+                    shuriken.setLinearVelocity(new Vec2(10, 0));
                 }
             }
         });
@@ -288,6 +333,7 @@ public class Game {
                             "A/D - Move Left/Right",
                             "W/SPACE - Jump",
                             "SHIFT - Sprint",
+                            "LMB - Attack",
                             "ESC - Pause Menu"
                     };
 
@@ -331,6 +377,15 @@ public class Game {
                 this::togglePause,
                 this::showDeathMenu
         );
+
+        view.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent e) {
+                if (javax.swing.SwingUtilities.isLeftMouseButton(e)) {
+                    character.attack();
+                }
+            }
+        });
 
         view.addKeyListener(controller);
         view.setFocusable(true);
@@ -425,6 +480,8 @@ public class Game {
         coin2.getSensor().addSensorListener(new CoinListener(coin2, this));
         coin3.getSensor().addSensorListener(new CoinListener(coin3, this));
 
+        Enemy littleMy = new Enemy(world, character);
+        littleMy.setPosition(new Vec2(10, -9));
         // add a new portal for level 3
 
         world.start();

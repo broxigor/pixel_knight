@@ -9,8 +9,6 @@ import java.awt.event.KeyEvent;
 
 public class Controller extends KeyAdapter {
     private final Walker body;
-    private final BodyImage imageLeft;
-    private final BodyImage imageRight;
     private final float walkingSpeed = 4f;
     private final float sprintSpeed = 8f;
     private final Character character;
@@ -28,11 +26,6 @@ public class Controller extends KeyAdapter {
         this.onTogglePause = onTogglePause;
         this.onDeathMenu = onDeathMenu;
 
-        imageLeft = new BodyImage("data/characters/theknight-left.png", 4.0f);
-        imageRight = new BodyImage("data/characters/theknight-right.png", 4.0f);
-
-        this.facingLeft = true;
-        setFacing();
     }
 
     private float currentSpeed() {
@@ -43,26 +36,16 @@ public class Controller extends KeyAdapter {
         float speed = currentSpeed();
 
         if (movingLeft && !movingRight) {
-            facingLeft = true;
-            setFacing();
+            character.setFacingLeft(true);
             body.startWalking(-speed);
+
         } else if (movingRight && !movingLeft) {
-            facingLeft = false;
-            setFacing();
+            character.setFacingLeft(false);
+
             body.startWalking(speed);
+
         } else {
             body.stopWalking();
-        }
-    }
-
-    private void setFacing() {
-        if (currentImage != null) {
-            currentImage.reset();
-        }
-        if (facingLeft) {
-            currentImage = body.addImage(imageLeft);
-        } else {
-            currentImage = body.addImage(imageRight);
         }
     }
 
@@ -108,12 +91,12 @@ public class Controller extends KeyAdapter {
                 break;
             case KeyEvent.VK_A:
                 movingLeft = false;
-                setFacing();
+                character.setFacing();
                 updateWalking();
                 break;
             case KeyEvent.VK_D:
                 movingRight = false;
-                setFacing();
+                character.setFacing();
                 updateWalking();
                 break;
             default:
