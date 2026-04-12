@@ -135,6 +135,10 @@ public class Enemy extends Walker implements StepListener {
         health = health - damage;
         System.out.println("Enemy hit! Remaining HP: " + health);
 
+        if (player != null) {
+            player.playEnemyHitSound();
+        }
+
         // enemy dead
         if (health <= 0) {
             die();

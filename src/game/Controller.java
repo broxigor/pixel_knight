@@ -80,6 +80,9 @@ public class Controller extends KeyAdapter {
             case KeyEvent.VK_SPACE:
                 character.doDoubleJump();
                 break;
+            case KeyEvent.VK_F:
+                if (character != null) character.throwKnife();
+                break;
             default:
                 break;
         }

@@ -2,16 +2,15 @@ package game;
 
 import city.cs.engine.*;
 
-public class Projectile extends DynamicBody {
+/**
+ * Base projectile class. Concrete projectile types should subclass this
+ * and supply their own shape and image.
+ */
+public abstract class Projectile extends DynamicBody {
 
-    private static final Shape shape = new CircleShape(0.5f);
-
-    // Optional: If you have an image for it, uncomment these lines
-    // private static final BodyImage image = new BodyImage("data/assets/fireball.png", 1f);
-
-    public Projectile(World world) {
+    protected Projectile(World world, Shape shape, String imagePath, float imageHeight) {
         super(world, shape);
-        this.addImage(new BodyImage("data/assets/shiruken.png", 2.0f));
+        this.addImage(new BodyImage(imagePath, imageHeight));
         this.setGravityScale(0);
     }
 }

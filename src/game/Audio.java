@@ -9,6 +9,8 @@ public abstract class Audio {
     public static final String SFX_DAMAGE = "data/audio/damage_sound_effect.wav";
     public static final String SFX_DEATH = "data/audio/death_sound.wav";
     public static final String SFX_SLASH = "data/audio/slash_sfx.wav";
+    public static final String SFX_THROW = "data/audio/tunetank.com_whoosh-air-punch.wav";
+    public static final String SFX_ENEMY_HIT = "data/audio/little_my_hurt.wav";
 
     protected Clip clip;
     protected FloatControl volumeControl;
@@ -50,4 +52,3 @@ public abstract class Audio {
 
     public abstract void play();
 }
-

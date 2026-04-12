@@ -20,6 +20,8 @@ public class Menu {
     private SoundFX damageSound;
     private SoundFX deathSound;
     public static SoundFX slashSound;
+    public static SoundFX throwSound;
+    public SoundFX enemyHitSound;
 
     private JDialog settingsDialog;
 
@@ -30,6 +32,9 @@ public class Menu {
         damageSound = new SoundFX(Audio.SFX_DAMAGE);
         deathSound = new SoundFX(Audio.SFX_DEATH);
         slashSound = new SoundFX(Audio.SFX_SLASH);
+        throwSound = new SoundFX(Audio.SFX_THROW);
+        enemyHitSound = new SoundFX(Audio.SFX_ENEMY_HIT);
+
 
         if (gameMusic != null) {
             gameMusic.play();
@@ -184,6 +189,8 @@ public class Menu {
     }
 
     public void showDeathMenu(Runnable onRestart, Runnable onMainMenu, Runnable onQuit) {
+
+
         mainGameWindow.getContentPane().removeAll();
 
         JPanel deathMenuPanel = new JPanel();
@@ -235,6 +242,8 @@ public class Menu {
         if (damageSound != null) damageSound.setVolume(finalFxVol);
         if (deathSound != null) deathSound.setVolume(finalFxVol);
         if (slashSound != null) slashSound.setVolume(finalFxVol);
+        if (enemyHitSound != null) enemyHitSound.setVolume(finalFxVol);
+        if (throwSound != null) throwSound.setVolume(finalFxVol);
     }
 
     public void stopMusic() {
@@ -261,4 +270,6 @@ public class Menu {
     public SoundFX getDamageSound() { return damageSound; }
     public SoundFX getDeathSound() { return deathSound; }
     public SoundFX getSlashSound() { return slashSound; }
+    public SoundFX getThrowSound() { return throwSound; }
+    public SoundFX getEnemyHitSound() { return enemyHitSound; }
 }

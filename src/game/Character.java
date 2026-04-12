@@ -16,6 +16,7 @@ public class Character extends Walker {
     private boolean hasDoubleJump = false;
     private int jumpCount = 0;
     private int coinCount = 0;
+    private int knifeCount = 0; // throwing knives available
 
     public Character(World world, Menu gameMenu) {
         super(world, new BoxShape(0.6f, 1.6f));
@@ -24,6 +25,9 @@ public class Character extends Walker {
         imageRight = new BodyImage("data/characters/theknight-right.png", 4.0f);
         this.facingLeft = true;
         this.setFacing();
+
+        // start with 2 knives
+        this.knifeCount = 2;
 
         this.addCollisionListener(new CollisionListener() {
             @Override
@@ -140,6 +144,28 @@ public class Character extends Walker {
         }
     }
 
+    public void throwKnife() {
+        if (knifeCount <= 0) return;
+        knifeCount--;
+
+        ThrowingKnife knife = new ThrowingKnife(this.getWorld(), this.isFacingLeft());
+        // spawn the knife in front of the character
+        org.jbox2d.common.Vec2 spawnOffset = new org.jbox2d.common.Vec2(this.isFacingLeft() ? -1.5f : 1.5f, 0f);
+        org.jbox2d.common.Vec2 spawnPos = this.getPosition().add(spawnOffset);
+        knife.setPosition(spawnPos);
+
+        System.out.println("Throw method reached!"); // Debug 1
+
+        if (myMenu.getThrowSound() != null) {
+            myMenu.getThrowSound().play();
+        }
+        float speed = 12f;
+        knife.setLinearVelocity(new org.jbox2d.common.Vec2(this.isFacingLeft() ? -speed : speed, 0f));
+        // ignore collisions with the character
+        knife.addCollisionListener(new ProjectileCollision(knife, this));
+
+    }
+
     public void giveDoubleJump() {
         hasDoubleJump = true;
         System.out.println("Double Jump Unlocked!");
@@ -172,6 +198,21 @@ public class Character extends Walker {
 
     public void resetCoins() {
         coinCount = 0;
+    }
+
+    public int getKnifeCount() {
+        return knifeCount;
+    }
+
+    public void addKnives(int n) {
+        knifeCount += n;
+        if (knifeCount > 2) knifeCount = 2; // cap to 2
+    }
+
+    public void playEnemyHitSound() {
+        if (myMenu.getEnemyHitSound() != null) {
+            myMenu.getEnemyHitSound().play();
+        }
     }
 
 

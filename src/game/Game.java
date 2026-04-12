@@ -148,6 +148,10 @@ public class Game {
         level2Btn.setAlignmentX(Component.CENTER_ALIGNMENT);
         level2Btn.addActionListener(e -> startLevel(2));
 
+        JButton level3Btn = new JButton("Level 3");
+        level3Btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        level3Btn.addActionListener(e -> startLevel(3));
+
         JButton backBtn = new JButton("Back");
         backBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
         backBtn.addActionListener(e -> showMainMenu());
@@ -158,6 +162,8 @@ public class Game {
         levelMenuPanel.add(level1Btn);
         levelMenuPanel.add(Box.createVerticalStrut(20));
         levelMenuPanel.add(level2Btn);
+        levelMenuPanel.add(Box.createVerticalStrut(20));
+        levelMenuPanel.add(level3Btn);
         levelMenuPanel.add(Box.createVerticalStrut(20));
         levelMenuPanel.add(backBtn);
 
@@ -223,7 +229,64 @@ public class Game {
             startGame();
         } else if (level == 2) {
             startGame();
-            loadNextLevel();
+            // Set up level 2
+            world.stop();
+            for (StaticBody body : world.getStaticBodies()) {
+                body.destroy();
+            }
+            character.resetCoins();
+            portalSpawned = false;
+            character.setLinearVelocity(new Vec2(0,0));
+            character.setPosition(new Vec2(-10, -9));
+            currentBackground = new ImageIcon("data/assets/lvl2/lvl2_background.png").getImage();
+            menu.changeMusic("data/audio/soundtrack/lvl2_soundtrack.wav");
+            StaticBody ground = new Platform(world, 15, 0.5f, 0, -11.5f);
+            StaticBody newPlatform = new Platform(world, 3f, 0.5f, 0, -1f);
+            Enemy littleMy = new Enemy(world, character);
+            littleMy.setPosition(new Vec2(10, -9));
+            littleMy.setDropsCoins(true);
+            littleMy.setDropsLoot(true);
+            // Portal to level 3
+            Portal lvl3Portal = new Portal(world);
+            lvl3Portal.setPosition(new Vec2(14, -9));
+            lvl3Portal.getSensor().addSensorListener(new PortalListener(this));
+            ThrowingKnifePickup knifePickup = new ThrowingKnifePickup(world);
+            knifePickup.setPosition(new Vec2(8, 2));
+            knifePickup.addCustomListener(new KnifePickupListener(character));
+            world.start();
+        } else if (level == 3) {
+            startGame();
+            // Set up level 3
+            world.stop();
+            for (StaticBody body : world.getStaticBodies()) {
+                body.destroy();
+            }
+            character.resetCoins();
+            portalSpawned = false;
+            character.setLinearVelocity(new Vec2(0,0));
+            character.setPosition(new Vec2(-10, -9));
+            currentBackground = new ImageIcon("data/assets/lvl3/lvl3_background.png").getImage();
+            menu.changeMusic("data/audio/soundtrack/lvl3_soundtrack.wav");
+            StaticBody ground = new Platform(world, 18, 0.5f, 0, -11.5f);
+            StaticBody plat1 = new Platform(world, 4f, 0.5f, -8, 2f);
+            StaticBody plat2 = new Platform(world, 4f, 0.5f, 8, 4f);
+            StaticBody plat3 = new Platform(world, 2f, 0.5f, 0, -2f);
+            Enemy boss = new Enemy(world, character);
+            boss.setPosition(new Vec2(12, -9));
+            boss.setDropsCoins(true);
+            boss.setDropsLoot(true);
+            Coin coin1 = new Coin(world);
+            coin1.setPosition(new Vec2(-8, 3));
+            Coin coin2 = new Coin(world);
+            coin2.setPosition(new Vec2(8, 5));
+            Coin coin3 = new Coin(world);
+            coin3.setPosition(new Vec2(0, -1));
+            coin1.getSensor().addSensorListener(new CoinListener(coin1, this));
+            coin2.getSensor().addSensorListener(new CoinListener(coin2, this));
+            coin3.getSensor().addSensorListener(new CoinListener(coin3, this));
+            mask = new HealthMask(world, 3f, 2f);
+            mask.setPosition(new Vec2(0, 5));
+            world.start();
         }
     }
 
@@ -287,10 +350,10 @@ public class Game {
         character.setPosition(new Vec2(7, -9));
 
         // create projectile
-        Projectile shuriken = new Projectile(world);
+        Shuriken shuriken = new Shuriken(world);
         shuriken.setPosition(new Vec2(-15, -2));
         shuriken.setLinearVelocity(new Vec2(10, 0));
-        shuriken.addCollisionListener(new ProjectileCollision(shuriken));
+        shuriken.addCollisionListener(new ProjectileCollision(shuriken, null));
 
         portalSpawned = false;
 
@@ -359,6 +422,7 @@ public class Game {
             private final Image existingHealth = new ImageIcon("data/assets/health-icon.png").getImage();
             private final Image missingHealth = new ImageIcon("data/assets/missing-health-icon.png").getImage();
             private final Image uiCoinIcon = new ImageIcon("data/assets/coin.png").getImage();
+            private final Image uiKnifeIcon = new ImageIcon("data/assets/throwing_knife_right.png").getImage();
 
             @Override
             protected void paintBackground(Graphics2D g) {
@@ -395,11 +459,22 @@ public class Game {
                 g.setFont(new Font("SansSerif", Font.BOLD, 20));
                 g.drawString("x " + character.getCoinCount(), 145, 50);
 
+                // draw throwing knife count under health masks (top-left)
+                try {
+                    int knifeIconSize = 24;
+                    int knifeX = 10;
+                    int knifeY = 60;
+                    if (uiKnifeIcon != null) g.drawImage(uiKnifeIcon, knifeX, knifeY, knifeIconSize, knifeIconSize, this);
+                    g.setFont(new Font("SansSerif", Font.BOLD, 18));
+                    g.drawString("x " + character.getKnifeCount(), knifeX + 34, knifeY + 18);
+                } catch (Exception ignored) {}
+
                     String[] controls = {
                             "A/D - Move Left/Right",
                             "W/SPACE - Jump",
                             "SHIFT - Sprint",
                             "LMB - Attack",
+                            "F - Throwing Knife",
                             "ESC - Pause Menu"
                     };
 
@@ -514,33 +589,38 @@ public class Game {
     }
 
     public void loadNextLevel() {
-        currentLevel = 2;
         world.stop();
-
         for (StaticBody body : world.getStaticBodies()) {
             body.destroy();
         }
-
         character.resetCoins();
         portalSpawned = false;
-
-        character.setPosition(new Vec2(-10, -9)); // lvl2 character spawn location
         character.setLinearVelocity(new Vec2(0,0)); // no momentum through the portal
 
-        // lvl2 background and music
-        currentBackground = new ImageIcon("data/assets/lvl2/lvl2_background.png").getImage();
-        menu.changeMusic("data/audio/soundtrack/lvl2_soundtrack.wav");
-
-        // lvl2 objects
-        StaticBody ground = new Platform(world, 15, 0.5f, 0, -11.5f);
-        StaticBody newPlatform = new Platform(world, 3f, 0.5f, 0, -1f);
-
-        Enemy littleMy = new Enemy(world, character);
-        littleMy.setPosition(new Vec2(10, -9));
-        littleMy.setDropsCoins(true);
-        littleMy.setDropsLoot(true);
-        // add a new portal for level 3
-
+        if (currentLevel == 2) {
+            // load lvl3
+            currentLevel = 3;
+            character.setPosition(new Vec2(-10, -9));
+            currentBackground = new ImageIcon("data/assets/lvl3/lvl3_background.png").getImage();
+            menu.changeMusic("data/audio/soundtrack/lvl3_soundtrack.wav");
+            // lvl3 objects
+            StaticBody ground = new Platform(world, 18, 0.5f, 0, -11.5f);
+            StaticBody plat1 = new Platform(world, 4f, 0.5f, -8, 2f);
+            StaticBody plat2 = new Platform(world, 4f, 0.5f, 8, 4f);
+            StaticBody plat3 = new Platform(world, 2f, 0.5f, 0, -2f);
+            // lvl3 coins
+            Coin coin1 = new Coin(world);
+            coin1.setPosition(new Vec2(-8, 3));
+            Coin coin2 = new Coin(world);
+            coin2.setPosition(new Vec2(8, 5));
+            Coin coin3 = new Coin(world);
+            coin3.setPosition(new Vec2(0, -1));
+            coin1.getSensor().addSensorListener(new CoinListener(coin1, this));
+            coin2.getSensor().addSensorListener(new CoinListener(coin2, this));
+            coin3.getSensor().addSensorListener(new CoinListener(coin3, this));
+            mask = new HealthMask(world, 3f, 2f);
+            mask.setPosition(new Vec2(0, 5));
+        }
         world.start();
     }
 }
