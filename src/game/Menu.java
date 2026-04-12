@@ -7,14 +7,7 @@ import java.awt.event.KeyEvent;
 
 public class Menu {
 
-    public enum MenuMode {
-        MAIN,
-        PAUSE,
-        DEATH
-    }
-
     private final JFrame mainGameWindow;
-    private final MenuMode mode;
     private JSlider masterSlider;
     private JSlider musicSlider;
     private JSlider fxSlider;
@@ -31,12 +24,7 @@ public class Menu {
     private JDialog settingsDialog;
 
     public Menu(JFrame frame) {
-        this(frame, MenuMode.MAIN);
-    }
-
-    public Menu(JFrame frame, MenuMode mode) {
         this.mainGameWindow = frame;
-        this.mode = mode;
 
         gameMusic = new GameMusic(Audio.MUSIC_BACKGROUND);
         damageSound = new SoundFX(Audio.SFX_DAMAGE);
@@ -100,7 +88,7 @@ public class Menu {
         }
     }
 
-    public void showPauseMenu(Runnable onResume, Runnable onSettings, Runnable onMainMenu, Runnable onQuit, JPanel overlay) {
+    public void showPauseMenu(Runnable onResume, Runnable onSave, Runnable onLoad, Runnable onSettings, Runnable onMainMenu, Runnable onQuit, JPanel overlay) {
         if (overlay == null) {
             return;
         }
@@ -135,6 +123,18 @@ public class Menu {
             if (onResume != null) onResume.run();
         });
 
+        JButton saveBtn = new JButton("Save Game");
+        saveBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        saveBtn.addActionListener(e -> {
+            if (onSave != null) onSave.run();
+        });
+
+        JButton loadBtn = new JButton("Load Game");
+        loadBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loadBtn.addActionListener(e -> {
+            if (onLoad != null) onLoad.run();
+        });
+
         JButton settingsBtn = new JButton("Settings");
         settingsBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
         settingsBtn.addActionListener(e -> {
@@ -156,6 +156,10 @@ public class Menu {
         pauseMenuPanel.add(title);
         pauseMenuPanel.add(Box.createVerticalStrut(40));
         pauseMenuPanel.add(resumeBtn);
+        pauseMenuPanel.add(Box.createVerticalStrut(20));
+        pauseMenuPanel.add(saveBtn);
+        pauseMenuPanel.add(Box.createVerticalStrut(20));
+        pauseMenuPanel.add(loadBtn);
         pauseMenuPanel.add(Box.createVerticalStrut(20));
         pauseMenuPanel.add(settingsBtn);
         pauseMenuPanel.add(Box.createVerticalStrut(20));
@@ -239,6 +243,15 @@ public class Menu {
         }
     }
 
+    public void changeMusic(String path) {
+        if (gameMusic != null) {
+            gameMusic.stop();
+        }
+        gameMusic = new GameMusic(path);
+        updateVolume();
+        gameMusic.play();
+    }
+
     public void playMusic() {
         if (gameMusic != null) {
             gameMusic.resume();
@@ -248,8 +261,4 @@ public class Menu {
     public SoundFX getDamageSound() { return damageSound; }
     public SoundFX getDeathSound() { return deathSound; }
     public SoundFX getSlashSound() { return slashSound; }
-
-    public MenuMode getMode() {
-        return mode;
-    }
 }

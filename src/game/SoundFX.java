@@ -2,7 +2,6 @@ package game;
 
 public class SoundFX extends Audio {
 
-    // Accepts any file path string
     public SoundFX(String filePath) {
         super(filePath);
     }
@@ -12,7 +11,7 @@ public class SoundFX extends Audio {
         if (clip != null) {
             if (clip.isRunning()) clip.stop();
             clip.setFramePosition(0);
-            clip.start(); // Plays once
+            clip.start();
         }
     }
 }

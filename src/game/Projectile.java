@@ -4,7 +4,6 @@ import city.cs.engine.*;
 
 public class Projectile extends DynamicBody {
 
-    // Make it a small circle (radius of 0.5)
     private static final Shape shape = new CircleShape(0.5f);
 
     // Optional: If you have an image for it, uncomment these lines

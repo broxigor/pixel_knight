@@ -18,6 +18,32 @@ public class Enemy extends Walker implements StepListener {
     private BodyImage fullHealth;
     private BodyImage halfHealth;
     private BodyImage lowHealth;
+    private boolean dropsLoot;
+    private boolean dropsCoins = false;
+
+    public void setDropsCoins(boolean dropsCoins) {
+        this.dropsCoins = dropsCoins;
+    }
+
+    public boolean isDropsCoins() {
+        return dropsCoins;
+    }
+
+    public void setDropsLoot(boolean dropsLoot) {
+        this.dropsLoot = dropsLoot;
+    }
+
+    public boolean isDropsLoot() {
+        return dropsLoot;
+    }
+
+    public int getHealth() {
+        return health;
+    }
+
+    public void setHealth(int health) {
+        this.health = health;
+    }
 
     // enemy constructor
     public Enemy(World world, Character player) {
@@ -36,6 +62,12 @@ public class Enemy extends Walker implements StepListener {
 
         this.setFacing();
         world.addStepListener(this);
+    }
+
+    @Override
+    public void destroy() {
+        this.getWorld().removeStepListener(this);
+        super.destroy();
     }
 
     // enemy AI
@@ -143,10 +175,36 @@ public class Enemy extends Walker implements StepListener {
     }
 
     private void die() {
-        System.out.println("Enemy Defeated!");
+        System.out.println("Little My Defeated!");
 
-        this.getWorld().removeStepListener(this);
+        if (dropsLoot) {
+            org.jbox2d.common.Vec2 deathPos = this.getPosition();
+            World world = this.getWorld();
 
+            DoubleJumpShoes magicShoe = new DoubleJumpShoes(world);
+            magicShoe.setPosition(new org.jbox2d.common.Vec2(deathPos.x, deathPos.y));
+
+            ShoePickupListener shoeListener = new ShoePickupListener(player);
+            magicShoe.addCustomListener(shoeListener);        }
+
+        if (dropsCoins) {
+            org.jbox2d.common.Vec2 deathPos = this.getPosition();
+            World world = this.getWorld();
+
+            Coin coin1 = new Coin(world);
+            coin1.setPosition(new org.jbox2d.common.Vec2(deathPos.x - 1, deathPos.y + 1));
+            coin1.getSensor().addSensorListener(new CoinListener(coin1, Game.currentGame));
+
+            Coin coin2 = new Coin(world);
+            coin2.setPosition(new org.jbox2d.common.Vec2(deathPos.x, deathPos.y + 2));
+            coin2.getSensor().addSensorListener(new CoinListener(coin2, Game.currentGame));
+
+            Coin coin3 = new Coin(world);
+            coin3.setPosition(new org.jbox2d.common.Vec2(deathPos.x + 1, deathPos.y + 1));
+            coin3.getSensor().addSensorListener(new CoinListener(coin3, Game.currentGame));
+        }
+
+        // CRITICAL: Stop the brain before destroying the body!
         this.destroy();
     }
 
@@ -163,5 +221,11 @@ public class Enemy extends Walker implements StepListener {
         if (currentEnemyHP != null) {
             currentEnemyHP.setOffset(new org.jbox2d.common.Vec2(0, 2f));
         }
+    }
+
+    public Enemy(World world, Character player, boolean dropsLoot) {
+        super(world, new BoxShape(0.6f, 1.5f));
+        this.player = player;
+        this.dropsLoot = dropsLoot;
     }
 }

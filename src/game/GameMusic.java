@@ -4,7 +4,6 @@ import javax.sound.sampled.Clip;
 
 public class GameMusic extends Audio {
 
-    // Accepts any file path string
     public GameMusic(String filePath) {
         super(filePath);
     }

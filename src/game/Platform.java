@@ -24,7 +24,7 @@ public class Platform extends StaticBody {
         float fullHeight = height * 2f;
         float tileWidth = fullHeight * (420f / 306f);
 
-        BodyImage image = new BodyImage("data/assets/platform-texture.png", fullHeight);
+        BodyImage image = new BodyImage("data/assets/lvl1/platform-texture.png", fullHeight);
 
         float startX = -perfectHalfWidth + (tileWidth / 2f);
 

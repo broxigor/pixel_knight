@@ -1,14 +1,9 @@
 package game;
 
-import city.cs.engine.BodyImage;
-import city.cs.engine.BoxShape;
-import city.cs.engine.Walker;
 import city.cs.engine.*;
 import org.jbox2d.common.Vec2;
 
-import javax.sound.sampled.LineUnavailableException;
-import javax.sound.sampled.UnsupportedAudioFileException;
-import java.io.IOException;
+
 
 public class Character extends Walker {
 
@@ -18,31 +13,44 @@ public class Character extends Walker {
     private boolean facingLeft = true;
     private BodyImage imageLeft;
     private BodyImage imageRight;
-    private AttachedImage currentImage;
+    private boolean hasDoubleJump = false;
+    private int jumpCount = 0;
+    private int coinCount = 0;
 
     public Character(World world, Menu gameMenu) {
-        super(world, new BoxShape(0.6f, 1.6f));;
+        super(world, new BoxShape(0.6f, 1.6f));
         this.myMenu = gameMenu;
         imageLeft = new BodyImage("data/characters/theknight-left.png", 4.0f);
         imageRight = new BodyImage("data/characters/theknight-right.png", 4.0f);
         this.facingLeft = true;
         this.setFacing();
+
+        this.addCollisionListener(new CollisionListener() {
+            @Override
+            public void collide(CollisionEvent e) {
+                if (e.getOtherBody() instanceof Platform) {
+                    resetJumps();
+                }
+            }
+        });
     }
 
-    private static SoundClip damageSound;
-    private static SoundClip deathSound;
 
-    static {
-        try {
-            damageSound = new SoundClip("data/audio/damage_sound_effect.wav");
-            deathSound = new SoundClip("data/audio/death_sound.wav");
-        } catch (UnsupportedAudioFileException | IOException | LineUnavailableException e) {
-            System.out.println(e);
-        }
-    }
 
     public int getHealth() {
         return health;
+    }
+
+    public void setHealth(int health) {
+        this.health = health;
+    }
+
+    public boolean hasDoubleJump() {
+        return hasDoubleJump;
+    }
+
+    public void setCoins(int coins) {
+        this.coinCount = coins;
     }
 
     public int getMaxHealth() {
@@ -51,8 +59,8 @@ public class Character extends Walker {
 
 
     public void playDamageSound() {
-        if (this.getHealth() > 0) {
-            damageSound.play();
+        if (this.getHealth() > 0 && myMenu != null && myMenu.getDamageSound() != null) {
+            myMenu.getDamageSound().play();
         }
     }
 
@@ -82,31 +90,21 @@ public class Character extends Walker {
     public void die() {
         setLinearVelocity(new Vec2(0, 0));
         stopWalking();
-        // hide character visuals here
     }
 
     // function to determine if the character is dead
     public boolean isDead() {
-        if (health <= 0) {
-            if (!deathSoundPlayed) {
-                deathSound.play();
-                deathSoundPlayed = true;
-                if (Game.currentGame != null) {
-                    Game.currentGame.stopGameMusic();
-                }
-            }
-            return true;
-        }
+        boolean dead = health <= 0 || this.getPosition().y < -20;
 
-        if (this.getPosition().y < -20) {
+        if (dead) {
             if (!deathSoundPlayed) {
-                deathSound.play();
+                if (myMenu != null && myMenu.getDeathSound() != null) myMenu.getDeathSound().play();
                 deathSoundPlayed = true;
                 if (Game.currentGame != null) {
                     Game.currentGame.stopGameMusic();
                 }
             }
-            if (!deathMenuTriggered) {
+            if (this.getPosition().y < -20 && !deathMenuTriggered) {
                 deathMenuTriggered = true;
                 Game.onPlayerDeath();
             }
@@ -116,12 +114,56 @@ public class Character extends Walker {
         return false;
     }
 
-    // Add this near the top with your health variable
-    private int coinCount = 0;
+    public void setFacing() {
+        this.removeAllImages();
 
-    // Add these methods anywhere in the Character class
+        if (facingLeft) {
+            this.addImage(imageLeft);
+        } else {
+            this.addImage(imageRight);
+        }
+    }
+
+    public boolean isFacingLeft() {
+        return facingLeft;
+    }
+
+    public void setFacingLeft(boolean isLeft) {
+        this.facingLeft = isLeft;
+        this.setFacing();
+    }
+    public void attack() {
+        new SlashAttack(this.getWorld(), this);
+
+        if (myMenu.getSlashSound() != null) {
+            myMenu.getSlashSound().play();
+        }
+    }
+
+    public void giveDoubleJump() {
+        hasDoubleJump = true;
+        System.out.println("Double Jump Unlocked!");
+    }
+
+    public void doDoubleJump() {
+        if (jumpCount == 0) {
+            this.jump(11.5f);
+            jumpCount++;
+        }
+        else if (jumpCount == 1 && hasDoubleJump) {
+            this.setLinearVelocity(new org.jbox2d.common.Vec2(this.getLinearVelocity().x, 10f));
+            jumpCount++;
+        }
+    }
+
+    public void resetJumps() {
+        jumpCount = 0;
+    };
+
     public void addCoin() {
         coinCount++;
+        System.out.println("Got a coin! Total coins: " + coinCount);
+
     }
 
     public int getCoinCount() {
@@ -132,31 +174,6 @@ public class Character extends Walker {
         coinCount = 0;
     }
 
-    public void setFacing() {
-        // 1. Completely wipe ALL images currently attached to this body
-        this.removeAllImages();
 
-        // 2. Attach the correct new image
-        if (facingLeft) {
-            currentImage = this.addImage(imageLeft);
-        } else {
-            currentImage = this.addImage(imageRight);
-        }
-    }
 
-    public boolean isFacingLeft() {
-        return facingLeft;
-    }
-
-    public void setFacingLeft(boolean isLeft) {
-        this.facingLeft = isLeft;
-        this.setFacing(); // Updates the visual image immediately
-    }
-    public void attack() {
-        new SlashAttack(this.getWorld(), this);
-
-        if (myMenu.getSlashSound() != null) {
-            myMenu.getSlashSound().play();
-        }
-    }
 }

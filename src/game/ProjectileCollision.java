@@ -13,11 +13,9 @@ public class ProjectileCollision implements CollisionListener {
 
     @Override
     public void collide(CollisionEvent e) {
-        // Check if the thing the projectile hit is the Character
         if (e.getOtherBody() instanceof Character) {
             Character player = (Character) e.getOtherBody();
 
-            // Deal damage (Ensure this matches the method in your Character class!)
             player.minusHealth(1);
 
             Vec2 playerPos = player.getPosition();
@@ -25,9 +23,6 @@ public class ProjectileCollision implements CollisionListener {
 
             float knockbackX = playerPos.x < projectilePos.x ? -4f : 4f;
             player.setLinearVelocity(new Vec2(knockbackX, 3f));
-
-            // Optional: Play your damage sound here if it isn't already inside minusHealth()
-            // player.playDamageSound();
         }
 
         projectile.destroy();

@@ -1,17 +1,16 @@
 package game;
 
 import city.cs.engine.AttachedImage;
-import city.cs.engine.BodyImage;
 import city.cs.engine.Walker;
 
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 
 public class Controller extends KeyAdapter {
-    private final Walker body;
+    private Walker body;
     private final float walkingSpeed = 4f;
     private final float sprintSpeed = 8f;
-    private final Character character;
+    private Character character;
     private final Runnable onTogglePause;
     private final Runnable onDeathMenu;
     private boolean facingLeft;
@@ -26,6 +25,11 @@ public class Controller extends KeyAdapter {
         this.onTogglePause = onTogglePause;
         this.onDeathMenu = onDeathMenu;
 
+    }
+
+    public void setCharacter(Character newCharacter) {
+        this.body = newCharacter;
+        this.character = newCharacter;
     }
 
     private float currentSpeed() {
@@ -74,7 +78,7 @@ public class Controller extends KeyAdapter {
                 break;
             case KeyEvent.VK_W:
             case KeyEvent.VK_SPACE:
-                body.jump(11.5f);
+                character.doDoubleJump();
                 break;
             default:
                 break;

@@ -8,7 +8,6 @@ import java.awt.event.ActionListener;
 
 public class SlashAttack extends StaticBody {
 
-    // 1. Pre-load your animation frames into arrays (Static makes them load only once for better performance!)
     private static final BodyImage[] leftFrames = {
             new BodyImage("data/assets/slashattacks/slash-left/sl-frame1.png", 3f),
             new BodyImage("data/assets/slashattacks/slash-left/sl-frame2.png", 3f),
@@ -34,15 +33,14 @@ public class SlashAttack extends StaticBody {
             new BodyImage("data/assets/slashattacks/slash-right/sr-frame9.png", 3f),
     };
 
-    private int currentFrame = 0; // Keeps track of which picture we are currently showing
-    private BodyImage[] activeAnimation; // Will point to either the left or right array
+    private int currentFrame = 0;
+    private BodyImage[] activeAnimation;
 
     public SlashAttack(World world, Character player) {
         super(world);
 
         Sensor hitBox = new Sensor(this, new BoxShape(1f, 1.5f));
 
-        // 2. Decide which animation array to use and where to spawn
         if (player.isFacingLeft()) {
             activeAnimation = leftFrames;
             this.setPosition(new Vec2(player.getPosition().x - 2.0f, player.getPosition().y));
@@ -66,26 +64,21 @@ public class SlashAttack extends StaticBody {
             public void endContact(SensorEvent e) {}
         });
 
-// 3. The Animation Timer (Runs every 50 milliseconds)
         Timer timer = new Timer(50, new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                currentFrame++; // Move to the next frame
+                currentFrame++;
 
-                // --- NEW: Play the sound on a specific frame (e.g., Frame 3) ---
-                // This ensures the sound matches the visual "swing" of the 9 PNGs
                 if (currentFrame == 3) {
                     if (Menu.slashSound != null) {
                         Menu.slashSound.play();
                     }
                 }
 
-                // Check if we have reached the end of the animation
                 if (currentFrame >= activeAnimation.length) {
-                    ((Timer) e.getSource()).stop(); // Stop the timer
-                    SlashAttack.this.destroy();     // Delete the hitbox and image from the game
+                    ((Timer) e.getSource()).stop();
+                    SlashAttack.this.destroy();
                 } else {
-                    // Clear the old frame and draw the next one!
                     SlashAttack.this.removeAllImages();
                     SlashAttack.this.addImage(activeAnimation[currentFrame]);
                 }

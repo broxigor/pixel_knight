@@ -10,7 +10,6 @@ import java.awt.event.KeyEvent;
 public class Game {
 
     public static Game currentGame;
-    public static Audio gameMusic;
 
     private boolean portalSpawned = false;
     private boolean deathMenuShown = false;
@@ -22,6 +21,7 @@ public class Game {
     private Character character;
     private HealthMask mask;
     private UserView view;
+    private Image currentBackground = new ImageIcon("data/assets/lvl1/cot_background.png").getImage();
 
     public Game() {
         currentGame = this;
@@ -47,7 +47,7 @@ public class Game {
             }
         });
 
-        menu = new Menu(frame, Menu.MenuMode.MAIN);
+        menu = new Menu(frame);
         showMainMenu();
 
         frame.setVisible(true);
@@ -71,6 +71,15 @@ public class Game {
             pauseOverlay.removeAll();
             pauseOverlay.setVisible(false);
         }
+
+        if (world != null) {
+            try { world.stop(); } catch (Exception ignored) {}
+            world = null;
+        }
+        character = null;
+        view = null;
+        portalSpawned = false;
+
         frame.getContentPane().removeAll();
 
         JPanel mainMenuPanel = new JPanel();
@@ -86,6 +95,10 @@ public class Game {
         startBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
         startBtn.addActionListener(e -> showLevelSelectionMenu());
 
+        JButton loadBtn = new JButton("Load Game");
+        loadBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loadBtn.addActionListener(e -> loadGameWithDialog());
+
         JButton settingsBtn = new JButton("Settings");
         settingsBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
         settingsBtn.addActionListener(e -> menu.showSettingsMenu());
@@ -98,6 +111,8 @@ public class Game {
         mainMenuPanel.add(title);
         mainMenuPanel.add(Box.createVerticalStrut(50));
         mainMenuPanel.add(startBtn);
+        mainMenuPanel.add(Box.createVerticalStrut(20));
+        mainMenuPanel.add(loadBtn);
         mainMenuPanel.add(Box.createVerticalStrut(20));
         mainMenuPanel.add(settingsBtn);
         mainMenuPanel.add(Box.createVerticalStrut(20));
@@ -151,7 +166,59 @@ public class Game {
         frame.repaint();
     }
 
-    private void startLevel(int level) {
+    private int currentLevel = 1;
+
+    public int getCurrentLevel() {
+        return currentLevel;
+    }
+
+    public void setCurrentLevel(int level) {
+        this.currentLevel = level;
+    }
+
+    public void setPortalSpawned(boolean spawned) {
+        this.portalSpawned = spawned;
+    }
+
+    public void setMask(HealthMask mask) {
+        this.mask = mask;
+    }
+
+    public boolean isPortalSpawned() {
+        return portalSpawned;
+    }
+
+    public Character getCharacter() {
+        return character;
+    }
+
+    public World getWorld() {
+        return world;
+    }
+
+    private void saveGameWithDialog() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Save Game");
+        int userSelection = fileChooser.showSaveDialog(frame);
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            java.io.File fileToSave = fileChooser.getSelectedFile();
+            GameSaverLoader.saveGame(this, fileToSave.getAbsolutePath());
+        }
+        resumeGame();
+    }
+
+    private void loadGameWithDialog() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Load Game");
+        int userSelection = fileChooser.showOpenDialog(frame);
+        if (userSelection == JFileChooser.APPROVE_OPTION) {
+            java.io.File fileToLoad = fileChooser.getSelectedFile();
+            GameSaverLoader.loadGame(this, fileToLoad.getAbsolutePath());
+        }
+    }
+
+    public void startLevel(int level) {
+        this.currentLevel = level;
         if (level == 1) {
             startGame();
         } else if (level == 2) {
@@ -289,7 +356,6 @@ public class Game {
         });
 
         view = new UserView(world, 500, 500) {
-            private final Image background = new ImageIcon("data/assets/cot_background.png").getImage();
             private final Image existingHealth = new ImageIcon("data/assets/health-icon.png").getImage();
             private final Image missingHealth = new ImageIcon("data/assets/missing-health-icon.png").getImage();
             private final Image uiCoinIcon = new ImageIcon("data/assets/coin.png").getImage();
@@ -301,7 +367,7 @@ public class Game {
 
                 Composite originalComposite = g.getComposite();
                 g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.88f));
-                g.drawImage(background, 0, 0, getWidth(), getHeight(), this);
+                g.drawImage(currentBackground, 0, 0, getWidth(), getHeight(), this);
                 g.setComposite(originalComposite);
             }
 
@@ -412,10 +478,6 @@ public class Game {
     }
 
     private void togglePause() {
-        if (character != null && character.isDead()) {
-            return;
-        }
-
         if (character == null || character.isDead()) {
             return;
         }
@@ -433,6 +495,8 @@ public class Game {
 
         menu.showPauseMenu(
                 this::resumeGame,
+                this::saveGameWithDialog,
+                this::loadGameWithDialog,
                 menu::showSettingsMenu,
                 this::showMainMenu,
                 () -> System.exit(0),
@@ -450,38 +514,31 @@ public class Game {
     }
 
     public void loadNextLevel() {
+        currentLevel = 2;
         world.stop();
 
         for (StaticBody body : world.getStaticBodies()) {
             body.destroy();
         }
 
-        character.resetCoins(); // Empty their pockets!
-        portalSpawned = false;  // Allow a new portal to spawn later
+        character.resetCoins();
+        portalSpawned = false;
 
-        // 3. Teleport the player back to the starting position
         character.setPosition(new Vec2(-10, -9)); // lvl2 character spawn location
         character.setLinearVelocity(new Vec2(0,0)); // no momentum through the portal
 
-        // lvl2 objects here
+        // lvl2 background and music
+        currentBackground = new ImageIcon("data/assets/lvl2/lvl2_background.png").getImage();
+        menu.changeMusic("data/audio/soundtrack/lvl2_soundtrack.wav");
+
+        // lvl2 objects
         StaticBody ground = new Platform(world, 15, 0.5f, 0, -11.5f);
-        StaticBody newPlatform = new Platform(world, 3f, 0.5f, 0, 0f);
-
-        Coin coin1 = new Coin(world);
-        coin1.setPosition(new Vec2(0, 2));
-
-        Coin coin2 = new Coin(world);
-        coin2.setPosition(new Vec2(5, 5));
-
-        Coin coin3 = new Coin(world);
-        coin3.setPosition(new Vec2(10, 0));
-
-        coin1.getSensor().addSensorListener(new CoinListener(coin1, this));
-        coin2.getSensor().addSensorListener(new CoinListener(coin2, this));
-        coin3.getSensor().addSensorListener(new CoinListener(coin3, this));
+        StaticBody newPlatform = new Platform(world, 3f, 0.5f, 0, -1f);
 
         Enemy littleMy = new Enemy(world, character);
         littleMy.setPosition(new Vec2(10, -9));
+        littleMy.setDropsCoins(true);
+        littleMy.setDropsLoot(true);
         // add a new portal for level 3
 
         world.start();
